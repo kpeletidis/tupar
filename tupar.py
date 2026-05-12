@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 # 
-# Usage: tuparc.py <input_file>
+# Usage: tupar.py <input_file>
 #
-# Kostas Peletidis, 2025-06-24
+# Copyright (c) 2026 Kostas Peletidis. All rights reserved.
+# Licensed under the BSD 3-Clause License.
+# See LICENSE file in the project root for full license information.
 import sys
 
 ### Global definitions
@@ -31,8 +33,6 @@ def show_usage():
 ###
 def write_file(fname, data):
     status = -1
-    ##print('fname:', fname)
-    ##print('data:', data)
     if len(fname) == 0 or len(data) == 0:
         print('ERROR: Parameter cannot be empty string.')
         status = 1
@@ -54,7 +54,6 @@ def write_file(fname, data):
 ###
 def read_data(infile):
     temp = str()
-#    tmp_data = list()
     data = list()
 
     try:
@@ -143,8 +142,6 @@ def prep_data(data):
 def parse_data(ts_lines, num_cpu, ds):
     global header_str
     cpu_idx = header_str.index('CPU')
-    ##print('parse_data: len(ts_lines):', len(ts_lines))
-    ##print('parse_data: ts_lines:', ts_lines)
 
     for line_idx, line in zip(range(len(ts_lines)), ts_lines):
         #print('line_idx, line:', line_idx, line)
@@ -170,7 +167,6 @@ def tabulate(data):
         #Each column is a cpu, each line a point in time
         for elem in row:
             temp = temp + str(elem) + '\t'
-        ##print(temp)
         strout = strout + temp + '\n'
         temp = ''
 
@@ -209,7 +205,6 @@ set palette rgbformulae 33,13,10  # Standard rainbow-ish palette
 # 6. Plot the matrix
 plot '""" + infile + """' matrix with image notitle
     """
-    ##print(script)
 
     return script
 
@@ -231,10 +226,7 @@ def main(argv):
     status = 0
 
     ts_data = read_data(argv[0])
-    #print('READ:', ts_data)
     ts_data, sum_lines, num_cpu = prep_data(ts_data)
-    ##print('PREP:', ts_data)
-    ##print('num_cpu:', num_cpu)
 
     field = argv[1]
     if field in header_str:
@@ -246,34 +238,22 @@ def main(argv):
     # Data store initialisation
     for i in range(num_cpu):
         ds_data.append([])
-        ##print('ds_data[', i, ']:', ds_data[i])
         for j in range(len(header_str)):
             ds_data[i].append([])
-            ##print('INIT: ds_data[', i, '][', j, ']:', ds_data[i][j])
-
-    ##print('ds_data:', ds_data)
 
     # Process the data for one sampling interval at a time
     for i in range(0, len(ts_data), num_cpu):
-        ##print('SAMPLING_INTERVAL ts_data[', i, ']')
-        ##print(ts_data[i:i+num_cpu])
         parse_data(ts_data[i:i+num_cpu], num_cpu, ds_data)
-        ##print('**** ds_data so far ****')
-        #print(ds_data)
 
     # At this point all the data is loaded in a 3D array.
     # Extract the data of the requested attributes (i.e. field)
     for i in range(num_cpu):
         data.append(ds_data[i][field_idx])
-    ##print('data:', data)
-    ##print('list(zip(*data)):', list(zip(*data)))
 
-    ##return (status, data, ds_data)
     return (status, data)
 
 
 if __name__ == "__main__":
-    ##status, data, total_data = main(sys.argv)
     if len(sys.argv) != 3:
         show_usage()
         sys.exit(1)
