@@ -262,13 +262,14 @@ if __name__ == "__main__":
     if status:
         print('Error while processing data')
         sys.exit(1)
-    data_fname = sys.argv[1] + '.data'
+    attribute = sys.argv[2]
+    data_fname = sys.argv[1] + '_' + attribute + '.data'
     status = write_file(data_fname, tabulate(data))
     if status:
         ('Error writing output data')
         sys.exit(1)
-    gplot_fname = sys.argv[1] + '.gnuplot'
-    status = write_file(gplot_fname, generate_gnuplot('Avg_MHz', data_fname, gplot_fname+'.png'))
+    gplot_fname = sys.argv[1] + '_' + attribute + '.gnuplot'
+    status = write_file(gplot_fname, generate_gnuplot(attribute, data_fname, gplot_fname + '.png'))
 
     sys.exit(status)
 
