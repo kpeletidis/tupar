@@ -94,19 +94,25 @@ def prep_data(data):
     num_cpu = 0
 
     # Remove the system configuration in the beginning, if present
-    for line in data:
-        if DATA_HDR_PATTERN not in line:
-            continue
-        break
-    header_str = line
+    start_idx = 0
+    for idx, line in enumerate(data):
+        if DATA_HDR_PATTERN in line:
+            start_idx = idx
+            break
+    header_str = data[start_idx]
     ##print('prep_data: header_str:', header_str)
-    ts_data = data[data.index(line):]
+    ts_data = data[start_idx:]
 
-    # Move any summary lines to the relevant list
-    for line in ts_data:
+    # Move any summary lines to a separate list, filtering them out of
+    # ts_data in a single pass (avoids repeated .index()/.remove() calls,
+    # which are O(n) each and made the original loop O(n^2)).
+    filtered = list()
+    for idx, line in enumerate(ts_data):
         if line[0] == '-':
-            sum_lines.append((ts_data.index(line), line))
-            ts_data.remove(line)
+            sum_lines.append((idx, line))
+        else:
+            filtered.append(line)
+    ts_data = filtered
 
     ##print('prep_data:', 'sum_lines:', sum_lines)
 
@@ -118,10 +124,23 @@ def prep_data(data):
         break
     num_cpu = i - 1
 
-    # Now that we know num_cpu we can remove the header lines
-    for line in ts_data:
-        if DATA_HDR_PATTERN in line:
-            ts_data.remove(line)
+    # Now that we know num_cpu we can remove the header lines in one pass
+    ts_data = [line for line in ts_data if DATA_HDR_PATTERN not in line]
+
+    # The input file may have been truncated mid-write (e.g. by a
+    # monitoring tool tag stripped out of the last line, or the capture
+    # was interrupted). In that case the very last measurement line won't
+    # have a field count seen anywhere else in the data and can't be
+    # parsed reliably. Drop it.
+    # Note: turbostat legitimately varies the number of fields per line
+    # (e.g. hyperthread sibling CPUs omit some columns), so we can't just
+    # compare against the header's field count -- we compare against the
+    # set of field counts actually seen elsewhere in the data.
+    if ts_data:
+        valid_lengths = {len(line) for line in ts_data[:-1]}
+        if len(ts_data[-1]) not in valid_lengths:
+            print('Warning: prep_data: Ignoring incomplete last line of input')
+            ts_data.pop()
 
     return (ts_data, sum_lines, num_cpu)
 
